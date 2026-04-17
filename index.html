@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AR Heritage Preservation Platform</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+
+  <style>
+    /* ── RICH INFO PANEL ── */
+    .info-panel-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .info-panel-header h3 {
+      color: #5a382c;
+      font-size: 1.5rem;
+      margin: 0;
+    }
+    .info-badge {
+      background: #8b5e3c;
+      color: white;
+      font-size: 0.75rem;
+      padding: 3px 12px;
+      border-radius: 20px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+    }
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr 220px;
+      gap: 24px;
+    }
+    .info-main p {
+      color: #444;
+      line-height: 1.75;
+      margin-bottom: 14px;
+      font-size: 0.95rem;
+    }
+    .info-facts {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-top: 4px;
+    }
+    .info-fact {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      font-size: 0.88rem;
+      color: #555;
+      line-height: 1.5;
+    }
+    .info-fact-icon { font-size: 1rem; flex-shrink: 0; margin-top: 1px; }
+    .info-side {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .info-stat {
+      background: #fff8f2;
+      border: 1px solid #e8d5c0;
+      border-radius: 10px;
+      padding: 10px 14px;
+    }
+    .info-stat-label {
+      font-size: 0.72rem;
+      color: #9a7a5a;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 2px;
+    }
+    .info-stat-value {
+      font-size: 0.92rem;
+      color: #5a382c;
+      font-weight: 600;
+    }
+    @media (max-width: 700px) {
+      .info-grid { grid-template-columns: 1fr; }
+    }
+
+    /* ── TOUR SECTION OVERRIDES ── */
+    .tour-section {
+      padding: 70px 0 80px;
+      background: #1a1008;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .tour-section::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 60% 40% at 20% 50%, rgba(139,94,60,0.12) 0%, transparent 70%),
+        radial-gradient(ellipse 50% 50% at 80% 30%, rgba(90,56,44,0.10) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .tour-section h2 {
+      text-align: center;
+      color: #f0c080;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 2.6rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      margin-bottom: 8px;
+    }
+
+    .tour-tagline {
+      text-align: center;
+      color: #a08060;
+      font-family: 'Jost', sans-serif;
+      font-size: 0.95rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 40px;
+    }
+
+    /* ── MONUMENT SELECTOR TABS ── */
+    .monument-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 28px;
+      padding: 0 16px;
+    }
+
+    .mtab {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(240,192,128,0.2);
+      color: #c4a47a;
+      padding: 9px 20px;
+      border-radius: 30px;
+      font-family: 'Jost', sans-serif;
+      font-size: 0.88rem;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      white-space: nowrap;
+    }
+
+    .mtab:hover {
+      background: rgba(139,94,60,0.25);
+      border-color: rgba(240,192,128,0.5);
+      color: #f0c080;
+    }
+
+    .mtab.active {
+      background: linear-gradient(135deg, #8b5e3c, #6d4428);
+      border-color: #8b5e3c;
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(139,94,60,0.4);
+    }
+
+    /* ── VIEWER FRAME ── */
+    .viewer-frame {
+      position: relative;
+      width: 92%;
+      max-width: 1050px;
+      height: 520px;
+      margin: 0 auto;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow:
+        0 0 0 1px rgba(240,192,128,0.15),
+        0 20px 60px rgba(0,0,0,0.6),
+        0 4px 12px rgba(0,0,0,0.4);
+    }
+
+    #panoramaViewer {
+      width: 100%;
+      height: 100%;
+      border: none;
+      border-radius: 18px;
+      display: block;
+    }
+
+    /* Corner brackets on viewer */
+    .viewer-frame::before,
+    .viewer-frame::after {
+      content: '';
+      position: absolute;
+      width: 40px;
+      height: 40px;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .viewer-frame::before {
+      top: 14px; left: 14px;
+      border-top: 2px solid rgba(240,192,128,0.6);
+      border-left: 2px solid rgba(240,192,128,0.6);
+      border-radius: 4px 0 0 0;
+    }
+
+    .viewer-frame::after {
+      bottom: 14px; right: 14px;
+      border-bottom: 2px solid rgba(240,192,128,0.6);
+      border-right: 2px solid rgba(240,192,128,0.6);
+      border-radius: 0 0 4px 0;
+    }
+
+    .viewer-corner-tr,
+    .viewer-corner-bl {
+      position: absolute;
+      width: 40px;
+      height: 40px;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .viewer-corner-tr {
+      top: 14px; right: 14px;
+      border-top: 2px solid rgba(240,192,128,0.6);
+      border-right: 2px solid rgba(240,192,128,0.6);
+      border-radius: 0 4px 0 0;
+    }
+
+    .viewer-corner-bl {
+      bottom: 14px; left: 14px;
+      border-bottom: 2px solid rgba(240,192,128,0.6);
+      border-left: 2px solid rgba(240,192,128,0.6);
+      border-radius: 0 0 0 4px;
+    }
+
+    /* Loading overlay */
+    .viewer-loading {
+      position: absolute;
+      inset: 0;
+      background: #0e0a06;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      z-index: 20;
+      border-radius: 18px;
+      transition: opacity 0.4s ease;
+    }
+
+    .viewer-loading.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .loading-spinner {
+      width: 44px;
+      height: 44px;
+      border: 2px solid rgba(240,192,128,0.15);
+      border-top-color: #f0c080;
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .viewer-loading p {
+      color: #a08060;
+      font-family: 'Jost', sans-serif;
+      font-size: 0.88rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    /* ── INFO CARD BELOW VIEWER ── */
+    .tour-info-card {
+      width: 92%;
+      max-width: 1050px;
+      margin: 22px auto 0;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(240,192,128,0.12);
+      border-radius: 14px;
+      padding: 22px 28px;
+      display: flex;
+      gap: 28px;
+      align-items: flex-start;
+      flex-wrap: wrap;
+    }
+
+    .tour-info-main { flex: 1; min-width: 200px; }
+
+    .tour-info-main h3 {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      color: #f0c080;
+      font-size: 1.5rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .tour-info-main p {
+      color: #a08060;
+      font-family: 'Jost', sans-serif;
+      font-size: 0.9rem;
+      line-height: 1.7;
+    }
+
+    .tour-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 160px;
+    }
+
+    .meta-pill {
+      background: rgba(139,94,60,0.18);
+      border: 1px solid rgba(139,94,60,0.3);
+      color: #c4a47a;
+      padding: 5px 14px;
+      border-radius: 20px;
+      font-family: 'Jost', sans-serif;
+      font-size: 0.8rem;
+      letter-spacing: 0.05em;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    /* ── TOUR TIPS STRIP ── */
+    .tour-tips {
+      width: 92%;
+      max-width: 1050px;
+      margin: 14px auto 0;
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .tip-chip {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      color: #7a6050;
+      padding: 7px 16px;
+      border-radius: 8px;
+      font-family: 'Jost', sans-serif;
+      font-size: 0.82rem;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .tip-chip span { font-size: 1rem; }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 900px) {
+      .viewer-frame { height: 380px; }
+      .tour-section h2 { font-size: 2rem; }
+    }
+
+    @media (max-width: 480px) {
+      .viewer-frame { height: 280px; width: 100%; border-radius: 0; }
+      .tour-info-card { border-radius: 10px; padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="container nav-container">
+      <h1>AR Heritage Preservation Platform</h1>
+      <nav>
+        <a href="#home">Home</a>
+        <a href="#about">About</a>
+        <a href="#sites">Heritage Sites</a>
+        <a href="#tour-section">Virtual Tour</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="hero" id="home">
+    <div class="hero-overlay"></div>
+    <div class="hero-content">
+      <h2>Preserving History Through Technology</h2>
+      <p>Explore heritage monuments, learn their history, and experience immersive 360° virtual tours.</p>
+      <div class="hero-buttons">
+        <button onclick="scrollToSection('sites')">Explore Sites</button>
+        <button class="secondary-btn" onclick="scrollToSection('tour-section')">🌐 Virtual Tour</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="about" id="about">
+    <div class="container">
+      <h2>About the Platform</h2>
+      <p class="section-text">
+        This platform is designed to preserve and promote cultural heritage using
+        an interactive website and immersive 360° virtual tours. Users can explore monuments
+        from anywhere in the world in a fully navigable panoramic experience.
+      </p>
+      <div class="features">
+        <div class="feature-card">
+          <h3>Digital Preservation</h3>
+          <p>Document heritage sites with photos, 360° panoramas, and historical details.</p>
+        </div>
+        <div class="feature-card">
+          <h3>Interactive Learning</h3>
+          <p>Make tourism and education more engaging with immersive web-based virtual tours.</p>
+        </div>
+        <div class="feature-card">
+          <h3>Easy Access</h3>
+          <p>Runs in a browser without installing any app — explore from anywhere.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sites" id="sites">
+    <div class="container">
+      <h2>Heritage Sites</h2>
+      <div class="cards">
+        <div class="card">
+          <img src="https://images.unsplash.com/photo-1564507592333-c60657eea523?auto=format&fit=crop&w=900&q=80" alt="Taj Mahal" />
+          <div class="card-content">
+            <h3>Taj Mahal</h3>
+            <p>One of the most iconic Mughal monuments in the world.</p>
+            <button onclick="showSiteInfo('taj')">Read More</button>
+          </div>
+        </div>
+        <div class="card">
+          <img src="https://images.unsplash.com/photo-1599661046289-e31897846e41?auto=format&fit=crop&w=900&q=80" alt="Hampi" onerror="this.src='https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/Hampi1.jpg/800px-Hampi1.jpg'" />
+          <div class="card-content">
+            <h3>Hampi</h3>
+            <p>Historic ruins of the Vijayanagara Empire with rich architecture.</p>
+            <button onclick="showSiteInfo('hampi')">Read More</button>
+          </div>
+        </div>
+        <div class="card">
+          <img src="images/ajantacaves.jpg" alt="Ajanta Caves" />
+          <div class="card-content">
+            <h3>Ajanta Caves</h3>
+            <p>Ancient cave monuments famous for Buddhist paintings and sculptures.</p>
+            <button onclick="showSiteInfo('ajanta')">Read More</button>
+          </div>
+        </div>
+        <div class="card">
+          <img src="https://images.unsplash.com/photo-1585135497273-1a86b09fe70e?auto=format&fit=crop&w=900&q=80" alt="Qutub Minar" />
+          <div class="card-content">
+            <h3>Qutub Minar</h3>
+            <p>A UNESCO World Heritage minaret and the tallest brick minaret in the world.</p>
+            <button onclick="showSiteInfo('qutub')">Read More</button>
+          </div>
+        </div>
+        <div class="card">
+          <img src="images/mysorepalace.jpg" alt="Mysore Palace" />
+          <div class="card-content">
+            <h3>Mysore Palace</h3>
+            <p>A magnificent royal residence blending Indo-Saracenic architectural styles.</p>
+            <button onclick="showSiteInfo('mysore')">Read More</button>
+          </div>
+        </div>
+        <div class="card">
+          <img src="https://images.unsplash.com/photo-1609947017136-9daf32a5eb16?auto=format&fit=crop&w=900&q=80" alt="Sun Temple Konark" />
+          <div class="card-content">
+            <h3>Sun Temple, Konark</h3>
+            <p>A 13th-century chariot-shaped marvel dedicated to the sun god Surya.</p>
+            <button onclick="showSiteInfo('konark')">Read More</button>
+          </div>
+        </div>
+      </div>
+      <div class="info-panel" id="infoPanel">
+        <div class="info-panel-header">
+          <h3 id="infoTitle">Site Title</h3>
+          <span id="infoBadge" class="info-badge"></span>
+        </div>
+        <div class="info-grid">
+          <div class="info-main">
+            <p id="infoText"></p>
+            <div class="info-facts" id="infoFacts"></div>
+          </div>
+          <div class="info-side" id="infoSide"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 360° VIRTUAL TOUR SECTION ── -->
+  <section class="tour-section" id="tour-section">
+    <div class="container">
+      <h2>360° Virtual Heritage Tour</h2>
+      <p class="tour-tagline">Drag to explore · Scroll to zoom · Click hotspots for details</p>
+
+      <!-- Monument selector tabs -->
+      <div class="monument-tabs" id="monumentTabs">
+        <button class="mtab active" onclick="loadTour(0)" data-index="0">🕌 Taj Mahal</button>
+        <button class="mtab" onclick="loadTour(1)" data-index="1">🏯 Hampi</button>
+        <button class="mtab" onclick="loadTour(2)" data-index="2">🪨 Ajanta Caves</button>
+        <button class="mtab" onclick="loadTour(3)" data-index="3">🗼 Qutub Minar</button>
+        <button class="mtab" onclick="loadTour(4)" data-index="4">🏰 Mysore Palace</button>
+        <button class="mtab" onclick="loadTour(5)" data-index="5">☀️ Konark Temple</button>
+      </div>
+
+      <!-- Viewer -->
+      <div class="viewer-frame" id="viewerFrame">
+        <iframe id="panoramaViewer" allowfullscreen allow="xr-spatial-tracking"></iframe>
+        <div class="viewer-corner-tr"></div>
+        <div class="viewer-corner-bl"></div>
+        <div class="viewer-loading" id="viewerLoading">
+          <div class="loading-spinner"></div>
+          <p>Loading panorama...</p>
+        </div>
+      </div>
+
+      <!-- Info card -->
+      <div class="tour-info-card" id="tourInfoCard">
+        <div class="tour-info-main">
+          <h3 id="tourInfoTitle">Taj Mahal</h3>
+          <p id="tourInfoDesc">Loading monument details...</p>
+          <ul id="hotspotList" style="margin-top:12px; padding-left:0; list-style:none; display:flex; flex-direction:column; gap:5px; font-family:'Jost',sans-serif; font-size:0.83rem; color:#8a7060;"></ul>
+        </div>
+        <div class="tour-meta" id="tourMeta"></div>
+      </div>
+
+      <!-- Tips -->
+      <div class="tour-tips">
+        <div class="tip-chip"><span>🖱️</span> Click & drag to look around</div>
+        <div class="tip-chip"><span>🔍</span> Scroll to zoom in/out</div>
+        <div class="tip-chip"><span>⛶</span> Click fullscreen for immersive view</div>
+        <div class="tip-chip"><span>🗺️</span> Powered by Google Street View</div>
+      </div>
+
+    </div>
+  </section>
+
+  <footer>
+    <div class="container">
+      <p>© 2026 AR Heritage Preservation Platform | Mini Project</p>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+  <script>
+    // ── MONUMENT TOUR DATA — Google Street View embeds ────────
+    const tourData = [
+      {
+        name: "Taj Mahal",
+        location: "Agra, Uttar Pradesh",
+        built: "1632–1653",
+        unesco: "UNESCO World Heritage Site",
+        desc: "Built by Mughal Emperor Shah Jahan in memory of his wife Mumtaz Mahal, the Taj Mahal stands as the pinnacle of Mughal architecture — a perfect symmetry of white marble, minarets, and garden.",
+        // Google Street View embed — Taj Mahal forecourt
+        streetview: "https://www.google.com/maps/embed?pb=!4v1712000000000!6m8!1m7!1sCAoSLEFGMVFpcE5hN3JsM1VhZVlHSFNJX3dQTWZxbWJaTHp1ZVRlMmJBRUFxeGRW!2m2!1d27.1751448!2d78.0421422!3f180!4f0!5f0.7820865974627469",
+        hotspots: [
+          { text: "Main Mausoleum — houses the tombs of Shah Jahan & Mumtaz" },
+          { text: "Reflecting Pool — creates perfect mirror symmetry" }
+        ]
+      },
+      {
+        name: "Hampi",
+        location: "Karnataka",
+        built: "14th–16th Century",
+        unesco: "UNESCO World Heritage Site",
+        desc: "Once the prosperous capital of the Vijayanagara Empire, Hampi's boulder-strewn landscape is dotted with magnificent temple ruins, royal pavilions, and intricate stone carvings.",
+        streetview: "https://www.google.com/maps/embed?pb=!4v1712000000001!6m8!1m7!1sCAoSLEFGMVFpcE1zRlh3MlBxNUVJaXRxWkNyR0tIb3ZkSW5LbTlRUlpWbVdJNHZV!2m2!1d15.335!2d76.462!3f90!4f0!5f0.7820865974627469",
+        hotspots: [
+          { text: "Virupaksha Temple — still an active place of worship" },
+          { text: "Tungabhadra River — sacred river flowing alongside the ruins" }
+        ]
+      },
+      {
+        name: "Ajanta Caves",
+        location: "Aurangabad, Maharashtra",
+        built: "2nd Century BCE – 6th Century CE",
+        unesco: "UNESCO World Heritage Site",
+        desc: "Carved into a horseshoe-shaped cliff, the 30 rock-cut Buddhist cave monuments at Ajanta contain some of the finest surviving examples of ancient Indian art, murals, and sculpture.",
+        streetview: "https://www.google.com/maps/embed?pb=!4v1712000000002!6m8!1m7!1sCAoSLEFGMVFpcE9LRzBxNUJZbGxzMnJ0SXZZbEtLbWg0ZHVuSGlCbFhkZHpLWjhR!2m2!1d20.5519!2d75.7033!3f60!4f0!5f0.7820865974627469",
+        hotspots: [
+          { text: "Cave 1 — features the famous Bodhisattva Padmapani mural" },
+          { text: "Cave 26 — largest chaitya hall with a reclining Buddha" }
+        ]
+      },
+      {
+        name: "Qutub Minar",
+        location: "New Delhi",
+        built: "1193 CE",
+        unesco: "UNESCO World Heritage Site",
+        desc: "The Qutub Minar is a soaring 72.5 m minaret of red sandstone and marble, built by Qutb ud-Din Aibak of the Delhi Sultanate. It is the tallest brick minaret in the world.",
+        streetview: "https://www.google.com/maps/embed?pb=!4v1712000000003!6m8!1m7!1sCAoSLEFGMVFpcE1tSjdZeVlpWEk1V1ZnYXZ2ajdlRkVuVVpVNVFidUhTNkxpR0g4!2m2!1d28.5245!2d77.1855!3f0!4f0!5f0.7820865974627469",
+        hotspots: [
+          { text: "Qutub Minar — 5 storeys of intricate calligraphy carvings" },
+          { text: "Iron Pillar — 1600-year-old rustless iron pillar" }
+        ]
+      },
+      {
+        name: "Mysore Palace",
+        location: "Mysuru, Karnataka",
+        built: "1912 CE",
+        unesco: "National Heritage Monument",
+        desc: "The official residence of the Wadiyar dynasty, Mysore Palace is an architectural masterpiece blending Hindu, Muslim, Rajput, and Gothic styles. It is one of the most visited palaces in India.",
+        streetview: "https://www.google.com/maps/embed?pb=!4v1712000000004!6m8!1m7!1sCAoSLEFGMVFpcFBJVFRrVmlMeGVHY3lFZlRYYmtFWGFMRWlBWlR0dVFKdnFUMEhL!2m2!1d12.3052!2d76.6552!3f180!4f0!5f0.7820865974627469",
+        hotspots: [
+          { text: "Main Facade — three-storey granite palace with marble domes" },
+          { text: "Durbar Hall — stunning stained glass ceiling and gold throne" }
+        ]
+      },
+      {
+        name: "Sun Temple, Konark",
+        location: "Puri, Odisha",
+        built: "13th Century CE",
+        unesco: "UNESCO World Heritage Site",
+        desc: "The Konark Sun Temple is a 13th-century monument designed as a colossal chariot of the Sun God Surya, with 24 intricately carved wheels and seven horses — a testament to Kalinga architecture.",
+        streetview: "https://www.google.com/maps/embed?pb=!4v1712000000005!6m8!1m7!1sCAoSLEFGMVFpcE5kaGNlR1RXaXVpY0NFc3ZPeEZsS3ZUSnhETTZYcGJjaFZSd2hz!2m2!1d19.8876!2d86.0945!3f90!4f0!5f0.7820865974627469",
+        hotspots: [
+          { text: "Chariot Wheels — 12 pairs, each a sundial tracking time" },
+          { text: "Nata Mandir — dance hall with elaborate stone sculptures" }
+        ]
+      }
+    ];
+
+    // ── IFRAME VIEWER ─────────────────────────────────────────
+    function loadTour(index) {
+      document.querySelectorAll('.mtab').forEach((b, i) => {
+        b.classList.toggle('active', i === index);
+      });
+
+      const site = tourData[index];
+      const loader = document.getElementById('viewerLoading');
+      const iframe = document.getElementById('panoramaViewer');
+
+      // Show loader
+      loader.classList.remove('hidden');
+      loader.style.opacity = '1';
+
+      // Update info card
+      document.getElementById('tourInfoTitle').textContent = site.name;
+      document.getElementById('tourInfoDesc').textContent = site.desc;
+      document.getElementById('tourMeta').innerHTML = `
+        <div class="meta-pill">📍 ${site.location}</div>
+        <div class="meta-pill">🏗️ ${site.built}</div>
+        <div class="meta-pill">🏆 ${site.unesco}</div>
+      `;
+
+      // Update hotspot list
+      const hsList = document.getElementById('hotspotList');
+      hsList.innerHTML = site.hotspots.map(h =>
+        `<li>📍 ${h.text}</li>`
+      ).join('');
+
+      // Load iframe
+      iframe.src = '';
+      setTimeout(() => {
+        iframe.src = site.streetview;
+        iframe.onload = () => {
+          setTimeout(() => {
+            loader.style.opacity = '0';
+            setTimeout(() => loader.classList.add('hidden'), 400);
+          }, 500);
+        };
+      }, 100);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => loadTour(0));
+  </script>
+</body>
+</html>

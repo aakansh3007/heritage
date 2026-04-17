@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AR View | Heritage Platform</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', Georgia, serif;
+      background: #1a1008;
+      color: white;
+      min-height: 100vh;
+    }
+
+    /* ── TOP BAR ── */
+    .topbar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 999;
+      background: rgba(90, 56, 44, 0.95);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 20px;
+    }
+
+    .topbar h1 { font-size: 1.05rem; }
+
+    .back-btn {
+      background: rgba(255,255,255,0.15);
+      border: 1px solid rgba(255,255,255,0.3);
+      color: white;
+      padding: 7px 16px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.2s;
+    }
+    .back-btn:hover { background: rgba(255,255,255,0.25); }
+
+    /* ── MAIN CONTENT ── */
+    .main {
+      padding-top: 70px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      padding-bottom: 30px;
+    }
+
+    /* ── MODE TABS ── */
+    .mode-tabs {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .tab-btn {
+      background: rgba(255,255,255,0.1);
+      border: 2px solid rgba(255,255,255,0.2);
+      color: #ccc;
+      padding: 10px 24px;
+      border-radius: 30px;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: all 0.25s;
+    }
+
+    .tab-btn.active {
+      background: #8b5e3c;
+      border-color: #8b5e3c;
+      color: white;
+    }
+
+    /* ── PANELS ── */
+    .panel {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      width: 100%;
+      max-width: 900px;
+      padding: 0 16px;
+    }
+
+    .panel.active { display: flex; }
+
+    /* ── CANVAS WRAPPER ── */
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 860px;
+      height: 480px;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #111;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+    }
+
+    #cameraVideo {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+
+    #uploadedImg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: none;
+      background: #000;
+    }
+
+    #arOverlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      display: none;
+    }
+
+    .placeholder-msg {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #888;
+      font-size: 1rem;
+      gap: 10px;
+      text-align: center;
+      padding: 20px;
+    }
+
+    .placeholder-msg span { font-size: 2.5rem; }
+
+    /* AR label badge */
+    .ar-badge {
+      position: absolute;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(90,56,44,0.88);
+      color: white;
+      padding: 7px 20px;
+      border-radius: 30px;
+      font-size: 0.88rem;
+      font-weight: bold;
+      backdrop-filter: blur(4px);
+      white-space: nowrap;
+      display: none;
+      z-index: 5;
+    }
+
+    /* ── CONTROLS ── */
+    .controls {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .btn {
+      background: #8b5e3c;
+      color: white;
+      border: none;
+      padding: 11px 22px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: 0.25s;
+    }
+
+    .btn:hover { background: #6d4428; transform: translateY(-2px); }
+    .btn.dark { background: #4b2f24; }
+    .btn.dark:hover { background: #321e17; }
+    .btn.outline { background: transparent; border: 2px solid #8b5e3c; }
+    .btn.outline:hover { background: rgba(139,94,60,0.2); }
+
+    /* Upload area */
+    .upload-area {
+      width: 100%;
+      max-width: 860px;
+      border: 2px dashed rgba(255,255,255,0.25);
+      border-radius: 14px;
+      padding: 28px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      background: rgba(255,255,255,0.04);
+    }
+
+    .upload-area:hover {
+      border-color: #8b5e3c;
+      background: rgba(139,94,60,0.1);
+    }
+
+    .upload-area p { color: #aaa; margin-top: 8px; font-size: 0.9rem; }
+    .upload-area span { font-size: 2rem; }
+
+    #fileInput { display: none; }
+
+    /* Info strip */
+    .info-strip {
+      background: rgba(255,255,255,0.06);
+      border-radius: 12px;
+      padding: 14px 20px;
+      font-size: 0.88rem;
+      color: #bbb;
+      max-width: 860px;
+      width: 100%;
+      line-height: 1.7;
+    }
+
+    .info-strip strong { color: #f0c080; }
+
+    /* Monument selector */
+    .monument-select {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .monument-btn {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.2);
+      color: #ccc;
+      padding: 8px 18px;
+      border-radius: 20px;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .monument-btn.active, .monument-btn:hover {
+      background: #8b5e3c;
+      border-color: #8b5e3c;
+      color: white;
+    }
+
+    h3 { color: #f0c080; font-size: 1rem; margin-bottom: 4px; }
+  </style>
+</head>
+<body>
+
+  <div class="topbar">
+    <h1>🏛️ AR Heritage Scanner</h1>
+    <a class="back-btn" href="index.html">← Back to Site</a>
+  </div>
+
+  <div class="main">
+
+    <!-- Mode tabs -->
+    <div class="mode-tabs">
+      <button class="tab-btn active" onclick="switchMode('camera')">📷 Live Camera</button>
+      <button class="tab-btn" onclick="switchMode('upload')">🖼️ Upload Image</button>
+    </div>
+
+    <!-- ── CAMERA MODE ── -->
+    <div class="panel active" id="cameraPanel">
+
+      <div class="canvas-wrap" id="cameraWrap">
+        <video id="cameraVideo" autoplay playsinline muted></video>
+        <canvas id="arOverlay"></canvas>
+        <div class="placeholder-msg" id="cameraPlaceholder">
+          <span>📷</span>
+          <p>Click <strong>Start Camera</strong> to begin</p>
+        </div>
+        <div class="ar-badge" id="cameraBadge">🏛️ Heritage Monument AR Active</div>
+      </div>
+
+      <div class="controls">
+        <button class="btn" onclick="startCamera()">▶ Start Camera</button>
+        <button class="btn dark" onclick="stopCamera()">■ Stop</button>
+      </div>
+
+      <div class="info-strip">
+        <strong>Tip:</strong> For real marker detection, point your camera at the
+        <a href="https://raw.githubusercontent.com/AR-js-org/AR.js/master/data/images/hiro.png"
+           target="_blank" style="color:#f0c080;">Hiro Marker</a>
+        opened on another screen. The AR overlay animates while scanning.
+      </div>
+    </div>
+
+    <!-- ── UPLOAD MODE ── -->
+    <div class="panel" id="uploadPanel">
+
+      <h3>Select Monument to Overlay</h3>
+      <div class="monument-select">
+        <button class="monument-btn active" onclick="selectMonument(this, 'Taj Mahal')">🕌 Taj Mahal</button>
+        <button class="monument-btn" onclick="selectMonument(this, 'Hampi')">🏯 Hampi</button>
+        <button class="monument-btn" onclick="selectMonument(this, 'Ajanta Caves')">🪨 Ajanta Caves</button>
+        <button class="monument-btn" onclick="selectMonument(this, 'Heritage Site')">🏛️ Heritage Site</button>
+      </div>
+
+      <!-- Upload area -->
+      <div class="upload-area" onclick="document.getElementById('fileInput').click()">
+        <span>📂</span>
+        <p><strong>Click to upload an image</strong><br>JPG, PNG supported — the AR overlay will appear on top</p>
+        <input type="file" id="fileInput" accept="image/*" onchange="loadImage(event)" />
+      </div>
+
+      <div class="canvas-wrap" id="uploadWrap">
+        <img id="uploadedImg" alt="Uploaded" />
+        <canvas id="uploadCanvas"></canvas>
+        <div class="placeholder-msg" id="uploadPlaceholder">
+          <span>🖼️</span>
+          <p>Upload an image above to see the AR overlay</p>
+        </div>
+        <div class="ar-badge" id="uploadBadge"></div>
+      </div>
+
+      <div class="controls">
+        <button class="btn outline" onclick="document.getElementById('fileInput').click()">📂 Change Image</button>
+        <button class="btn dark" onclick="clearUpload()">✕ Clear</button>
+      </div>
+
+      <div class="info-strip">
+        <strong>How it works:</strong> Upload any photo of a heritage site or marker.
+        The AR overlay (scan animation + monument label) will be drawn on top of your image,
+        simulating an AR experience — great for presentations and demos!
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // ── MODE SWITCHING ────────────────────────────────────────
+    function switchMode(mode) {
+      document.querySelectorAll('.tab-btn').forEach((b, i) => {
+        b.classList.toggle('active', (i === 0 && mode === 'camera') || (i === 1 && mode === 'upload'));
+      });
+      document.getElementById('cameraPanel').classList.toggle('active', mode === 'camera');
+      document.getElementById('uploadPanel').classList.toggle('active', mode === 'upload');
+      if (mode === 'upload') stopCamera();
+    }
+
+    // ── MONUMENT SELECTOR ─────────────────────────────────────
+    let selectedMonument = 'Taj Mahal';
+
+    function selectMonument(btn, name) {
+      document.querySelectorAll('.monument-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      selectedMonument = name;
+      // Re-draw upload canvas if image is loaded
+      if (uploadLoaded) drawUploadOverlay();
+    }
+
+    // ── CAMERA MODE ───────────────────────────────────────────
+    let cameraStream = null;
+    let cameraAnim   = null;
+    let camPulse     = 0;
+
+    const camVideo      = document.getElementById('cameraVideo');
+    const arOverlay     = document.getElementById('arOverlay');
+    const arCtx         = arOverlay.getContext('2d');
+    const cameraPlaceholder = document.getElementById('cameraPlaceholder');
+    const cameraBadge   = document.getElementById('cameraBadge');
+
+    async function startCamera() {
+      if (cameraStream) return;
+      cameraPlaceholder.innerHTML = '<span>⏳</span><p>Requesting camera...</p>';
+      try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false
+        });
+        camVideo.srcObject = cameraStream;
+        await camVideo.play();
+        cameraPlaceholder.style.display = 'none';
+        camVideo.style.display = 'block';
+        arOverlay.style.display = 'block';
+        cameraBadge.style.display = 'block';
+        drawCameraOverlay();
+      } catch (e) {
+        cameraPlaceholder.innerHTML = `<span>❌</span><p>Camera error: ${e.message}<br>Use Chrome on localhost.</p>`;
+      }
+    }
+
+    function stopCamera() {
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(t => t.stop());
+        cameraStream = null;
+      }
+      if (cameraAnim) { cancelAnimationFrame(cameraAnim); cameraAnim = null; }
+      camVideo.srcObject = null;
+      camVideo.style.display = 'none';
+      arOverlay.style.display = 'none';
+      cameraBadge.style.display = 'none';
+      arCtx.clearRect(0, 0, arOverlay.width, arOverlay.height);
+      cameraPlaceholder.style.display = 'flex';
+      cameraPlaceholder.innerHTML = '<span>📷</span><p>Click <strong>Start Camera</strong> to begin</p>';
+    }
+
+    function drawCameraOverlay() {
+      arOverlay.width  = arOverlay.offsetWidth;
+      arOverlay.height = arOverlay.offsetHeight;
+      const w = arOverlay.width, h = arOverlay.height;
+      arCtx.clearRect(0, 0, w, h);
+      drawScanOverlay(arCtx, w, h, camPulse, 'Scanning for Marker...');
+      camPulse = (camPulse + 1.5) % h;
+      cameraAnim = requestAnimationFrame(drawCameraOverlay);
+    }
+
+    // ── UPLOAD MODE ───────────────────────────────────────────
+    let uploadLoaded  = false;
+    let uploadAnim    = null;
+    let uploadPulse   = 0;
+
+    const uploadedImg    = document.getElementById('uploadedImg');
+    const uploadCanvas   = document.getElementById('uploadCanvas');
+    const uploadCtx      = uploadCanvas.getContext('2d');
+    const uploadPlaceholder = document.getElementById('uploadPlaceholder');
+    const uploadBadge    = document.getElementById('uploadBadge');
+
+    function loadImage(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        uploadedImg.src = ev.target.result;
+        uploadedImg.style.display = 'block';
+        uploadPlaceholder.style.display = 'none';
+        uploadBadge.style.display = 'block';
+        uploadLoaded = true;
+
+        uploadedImg.onload = () => {
+          if (uploadAnim) cancelAnimationFrame(uploadAnim);
+          uploadPulse = 0;
+          drawUploadOverlay();
+        };
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function drawUploadOverlay() {
+      uploadCanvas.width  = uploadCanvas.offsetWidth;
+      uploadCanvas.height = uploadCanvas.offsetHeight;
+      const w = uploadCanvas.width, h = uploadCanvas.height;
+      uploadCtx.clearRect(0, 0, w, h);
+      drawScanOverlay(uploadCtx, w, h, uploadPulse, selectedMonument + ' — AR Overlay Active');
+      uploadBadge.textContent = '🏛️ ' + selectedMonument;
+      uploadPulse = (uploadPulse + 1.2) % h;
+      uploadAnim = requestAnimationFrame(drawUploadOverlay);
+    }
+
+    function clearUpload() {
+      if (uploadAnim) { cancelAnimationFrame(uploadAnim); uploadAnim = null; }
+      uploadedImg.src = '';
+      uploadedImg.style.display = 'none';
+      uploadCanvas.style.display = 'none';
+      uploadBadge.style.display = 'none';
+      uploadCtx.clearRect(0, 0, uploadCanvas.width, uploadCanvas.height);
+      uploadPlaceholder.style.display = 'flex';
+      uploadLoaded = false;
+      document.getElementById('fileInput').value = '';
+    }
+
+    // Make canvas visible once image loads
+    uploadedImg.addEventListener('load', () => {
+      uploadCanvas.style.display = 'block';
+    });
+
+    // ── SHARED OVERLAY DRAWING ────────────────────────────────
+    function drawScanOverlay(ctx, w, h, pulse, label) {
+      // Pulsing scan line
+      const grad = ctx.createLinearGradient(0, pulse - 25, 0, pulse + 25);
+      grad.addColorStop(0,   'rgba(240,192,128,0)');
+      grad.addColorStop(0.5, 'rgba(240,192,128,0.5)');
+      grad.addColorStop(1,   'rgba(240,192,128,0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, pulse - 25, w, 50);
+
+      // Corner brackets
+      const m = 36, cs = 28;
+      ctx.strokeStyle = '#f0c080';
+      ctx.lineWidth   = 3;
+      ctx.lineCap     = 'round';
+
+      // TL
+      ctx.beginPath(); ctx.moveTo(m, m+cs); ctx.lineTo(m, m); ctx.lineTo(m+cs, m); ctx.stroke();
+      // TR
+      ctx.beginPath(); ctx.moveTo(w-m-cs, m); ctx.lineTo(w-m, m); ctx.lineTo(w-m, m+cs); ctx.stroke();
+      // BL
+      ctx.beginPath(); ctx.moveTo(m, h-m-cs); ctx.lineTo(m, h-m); ctx.lineTo(m+cs, h-m); ctx.stroke();
+      // BR
+      ctx.beginPath(); ctx.moveTo(w-m-cs, h-m); ctx.lineTo(w-m, h-m); ctx.lineTo(w-m, h-m-cs); ctx.stroke();
+
+      // Centre crosshair
+      ctx.strokeStyle = 'rgba(240,192,128,0.6)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(w/2 - 12, h/2); ctx.lineTo(w/2 + 12, h/2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(w/2, h/2 - 12); ctx.lineTo(w/2, h/2 + 12); ctx.stroke();
+
+      // Centre dot
+      ctx.beginPath();
+      ctx.arc(w/2, h/2, 3, 0, Math.PI*2);
+      ctx.fillStyle = '#f0c080';
+      ctx.fill();
+
+      // Label text on canvas
+      ctx.font = 'bold 13px Segoe UI, sans-serif';
+      ctx.fillStyle = 'rgba(0,0,0,0.55)';
+      ctx.fillRect(m, h - m - 26, w - m*2, 22);
+      ctx.fillStyle = '#f0c080';
+      ctx.textAlign = 'center';
+      ctx.fillText('🏛️  ' + label, w/2, h - m - 9);
+    }
+  </script>
+</body>
+</html>
